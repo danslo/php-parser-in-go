@@ -158,7 +158,26 @@ func (formatter *formatter) Root(node *ast.Root) {
 	formatter.addIndent()
 
 	formatter.formatStmts(&node.Stmts)
+	if len(node.Stmts) == 0 {
+		formatter.formatOpenTag(node)
+		return
+	}
 	formatter.dropTrailingOpenTag(node)
+}
+
+// formatOpenTag lays out the open tag of a file without statements, which
+// its end token holds before what follows, comments alone: the tag and a
+// newline, as the formatter writes them, without the whitespace after it.
+func (formatter *formatter) formatOpenTag(node *ast.Root) {
+	if node.EndTkn == nil || len(node.EndTkn.FreeFloating) == 0 || node.EndTkn.FreeFloating[0].ID != token.T_OPEN_TAG {
+		return
+	}
+	rest := node.EndTkn.FreeFloating[1:]
+	for len(rest) > 0 && rest[0].ID == token.T_WHITESPACE {
+		rest = rest[1:]
+	}
+	openTag := &token.Token{ID: token.T_OPEN_TAG, Value: []byte("<?php\n")}
+	node.EndTkn.FreeFloating = append([]*token.Token{openTag}, rest...)
 }
 
 // dropTrailingOpenTag drops an open tag the end token holds, which follows

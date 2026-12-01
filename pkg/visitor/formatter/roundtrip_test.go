@@ -2,6 +2,7 @@ package formatter_test
 
 import (
 	"bytes"
+	"strings"
 	"testing"
 
 	"github.com/rectorphp/php-parser-in-go/pkg/ast"
@@ -108,5 +109,24 @@ func TestFormatter_AdjacentHTML(test *testing.T) {
 	expected := "<b>HelloWorld</b>"
 	if got != expected {
 		test.Errorf("\nexpected: %q\ngot: %q\n", expected, got)
+	}
+}
+
+// TestFormatter_OpenTagWithoutStatements formats a file of comments alone
+// as it formats its output: one open tag, the comments after it.
+func TestFormatter_OpenTagWithoutStatements(test *testing.T) {
+	for _, src := range []string{"<?php\n#comment\n", "<?php /* c */", "<?php\n// a\n// b\n", "<?php\n"} {
+		once := format(test, src)
+		twice := format(test, once)
+		if twice != once {
+			test.Errorf("%q: formatted %q, then %q", src, once, twice)
+		}
+		if strings.Count(once, "<?php") != 1 {
+			test.Errorf("%q: formatted %q", src, once)
+		}
+		comments := strings.TrimLeft(strings.TrimPrefix(src, "<?php"), " \n")
+		if strings.TrimLeft(strings.TrimPrefix(once, "<?php"), " \n") != comments {
+			test.Errorf("%q: formatted %q", src, once)
+		}
 	}
 }
