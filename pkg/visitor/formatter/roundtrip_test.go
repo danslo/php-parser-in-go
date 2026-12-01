@@ -130,3 +130,24 @@ func TestFormatter_OpenTagWithoutStatements(test *testing.T) {
 		}
 	}
 }
+
+// TestFormatter_OpenTagOfRemovedStatements formats a file whose statements
+// a visitor removed, with the open tag they held, as a file of its
+// comments alone.
+func TestFormatter_OpenTagOfRemovedStatements(test *testing.T) {
+	ver, err := version.New("8.4")
+	if err != nil {
+		test.Fatal(err)
+	}
+	root, err := parser.Parse([]byte("<?php\necho 1;\n#comment\n"), conf.Config{Version: ver})
+	if err != nil {
+		test.Fatal(err)
+	}
+	root.(*ast.Root).Stmts = nil
+	root.Accept(formatter.NewFormatter())
+	var buffer bytes.Buffer
+	root.(*ast.Root).Accept(printer.NewPrinter(&buffer))
+	if got := buffer.String(); got != format(test, "<?php\n#comment\n") || got != format(test, got) {
+		test.Errorf("formatted %q", got)
+	}
+}

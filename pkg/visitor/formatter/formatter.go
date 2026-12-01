@@ -165,16 +165,20 @@ func (formatter *formatter) Root(node *ast.Root) {
 	formatter.dropTrailingOpenTag(node)
 }
 
-// formatOpenTag lays out the open tag of a file without statements, which
-// its end token holds before what follows, comments alone: the tag and a
-// newline, as the formatter writes them, without the whitespace after it.
+// formatOpenTag lays out the open tag of a file without statements, whose
+// end token holds what it prints, comments alone: the formatter's open tag
+// and a newline, then the rest without the whitespace before it. The tag
+// the file opens with may be gone with the statement it came before.
 func (formatter *formatter) formatOpenTag(node *ast.Root) {
-	if node.EndTkn == nil || len(node.EndTkn.FreeFloating) == 0 || node.EndTkn.FreeFloating[0].ID != token.T_OPEN_TAG {
+	if node.EndTkn == nil || len(node.EndTkn.FreeFloating) == 0 {
 		return
 	}
-	rest := node.EndTkn.FreeFloating[1:]
-	for len(rest) > 0 && rest[0].ID == token.T_WHITESPACE {
-		rest = rest[1:]
+	var rest []*token.Token
+	for _, t := range node.EndTkn.FreeFloating {
+		if t.ID == token.T_OPEN_TAG || t.ID == token.T_WHITESPACE && len(rest) == 0 {
+			continue
+		}
+		rest = append(rest, t)
 	}
 	openTag := &token.Token{ID: token.T_OPEN_TAG, Value: []byte("<?php\n")}
 	node.EndTkn.FreeFloating = append([]*token.Token{openTag}, rest...)
